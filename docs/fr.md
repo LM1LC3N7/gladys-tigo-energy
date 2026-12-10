@@ -1,67 +1,83 @@
-# Template de démonstration
+# Suivi d'optimiseurs solaires (données Tigo Energy Intelligence)
 
-Ceci est la documentation utilisateur de l'intégration. Gladys ré-héberge ce
-fichier et affiche un lien **Documentation** permanent vers lui dans l'écran
-de configuration (dans la langue de l'utilisateur, avec l'anglais en repli) —
-c'est au moment de configurer que l'utilisateur en a le plus besoin. Gardez
-les courtes indications d'accueil dans les blocs `section` du `config_schema`
-du manifest ; mettez ici le pas-à-pas détaillé (captures d'écran, dépannage…).
+> **À lire d'abord : l'API demande un abonnement payant.** Tigo Energy n'ouvre
+> son API qu'aux comptes avec un abonnement **EI Premium** (environ 20 $ US par
+> an et par site jusqu'à 35 modules, avec un essai d'un mois, voir les
+> [tarifs EI](https://www.tigoenergy.com/ei/pricing)). Avec l'offre gratuite EI
+> Basic, rien ne peut être lu : le statut le dit (HTTP 403).
+
+Intégration non officielle, sans lien avec Tigo Energy, Inc., ni approuvée ni
+prise en charge par elle. Tigo, Tigo Energy et Energy Intelligence sont des
+marques de Tigo Energy, Inc. ; elles ne servent ici qu'à dire d'où viennent les
+données.
+
+Elle lit les systèmes solaires de votre compte Tigo Energy Intelligence (EI) par
+l'**API REST officielle v3** (`api2.tigoenergy.com`), **en lecture seule** : elle
+ne modifie jamais rien sur votre installation. Elle a été écrite d'après la
+description publique de l'API et vérifiée contre un faux serveur construit
+d'après elle : **jamais testée avec un vrai appareil** ni un vrai compte pour
+l'instant. Les retours sont bienvenus.
 
 ## Ce que vous obtenez
 
-Six appareils de démonstration apparaissent après l'installation : une
-station météo (vraies données Open-Meteo), un interrupteur, une lampe
-variable, une prise connectée avec mesure de puissance, un détecteur de
-mouvement et une caméra.
+Un appareil par système du compte (10 au plus), nommé « Solaire – <nom du
+système> » :
+
+| Fonction                    | Source (API)          | Remarques                                                                                                  |
+| --------------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Puissance solaire (W)       | `last_power_dc`       | puissance DC de la dernière mise à jour                                                                    |
+| Production solaire (index)  | `lifetime_energy_dc`  | total depuis la mise en service, en kWh, pour le tableau de l'énergie ; vérifié avant que Gladys le compte |
+| Production solaire (30 min) | calculée par Gladys   | à partir de l'index                                                                                        |
+| Production du jour (kWh)    | `daily_energy_dc`     | une valeur simple, comptée par personne                                                                    |
+| Alertes récentes            | `recent_alerts_count` | lue avec la liste des systèmes, toutes les 15 minutes                                                      |
+| État du système             | `status`              | le texte donné par le cloud (« Active »…)                                                                  |
+
+- Une valeur n'est publiée que si son heure de mise à jour (`updated_on`) est
+  nouvelle et date de moins de 2 heures selon l'horloge du serveur Tigo. La
+  nuit, ou passerelle hors ligne, rien de neuf n'arrive : les dernières valeurs
+  restent et le statut dit l'âge des données. Une valeur inconnue n'est jamais
+  publiée comme 0.
+- L'**index de production** ne baisse pas et ne saute pas de lui-même : une baisse, ou une
+  hausse plus rapide que la « Puissance maximale d'un système », est retenue (la
+  dernière bonne valeur est renvoyée) et affichée dans le statut, jusqu'à ce que
+  vous cliquiez sur **Accepter les index retenus**. Une valeur de 0 n'est jamais
+  publiée.
 
 ## Configuration
 
-1. Ouvrez l'onglet **Configuration** de l'intégration.
-2. Renseignez la **latitude** et la **longitude** que la station météo de
-   démonstration doit observer (Paris par défaut), et choisissez votre unité
-   de température. L'**intervalle de rafraîchissement** règle la fréquence
-   de lecture de la station météo et de la puissance de la prise : toutes
-   les 5 minutes par défaut, toutes les minutes au plus.
-3. Enregistrez : les appareils apparaissent dans l'onglet **Découverte**,
-   prêts à être ajoutés.
+1. **Identifiant (e-mail)** et **Mot de passe** de votre compte Tigo EI. Le mot
+   de passe est gardé par Gladys dans sa base, jamais réaffiché, et envoyé
+   seulement à Tigo Energy à la connexion. Le jeton de session qu'elle donne est
+   gardé en mémoire seulement, dans aucun fichier. Aucun des deux n'entre dans
+   les journaux.
+2. **Intervalle de relecture** : 5 minutes par défaut (1 minute au moins).
+   Chaque lecture demande un résumé par système, à 1 seconde d'écart ; la liste
+   des systèmes est lue toutes les 15 minutes. Le cloud Tigo met ses données à
+   jour toutes les quelques minutes.
+3. **Puissance maximale d'un système** (kW) : la marge de la vérification de
+   l'index.
+4. Enregistrez, puis ajoutez les appareils depuis l'onglet **Découverte**.
 
-Le réglage **Préférer la connexion locale** pilote la prise de
-démonstration : elle affiche en badge le canal réellement utilisé (local ou
-cloud), avec un point orange quand elle fonctionne en mode dégradé (local
-refusé, bascule cloud).
+## Limites et sécurité
 
-## Actions
+- Les conditions de l'API Tigo plafonnent les appels à 100 par minute et par
+  compte : cette intégration en envoie quelques-uns par lecture, 4 000 par jour
+  au plus. Une réponse « ralentissez » (HTTP 429) met tout en pause pour la
+  durée demandée (15 minutes sans durée, 6 heures au plus), une erreur du
+  serveur (5xx) de 5 à 60 minutes ; ces pauses tiennent après un redémarrage.
+- Un identifiant ou un mot de passe refusé (HTTP 401 à la connexion) arrête
+  toute requête jusqu'à ce que vous en saisissiez d'autres, ou que vous
+  cliquiez sur **Tester la connexion** pour les essayer une fois. Une session
+  refusée (401 juste après une connexion) ou un accès refusé (403) n'est jamais
+  pris pour un mauvais mot de passe : nouvel essai plus tard, au plus toutes les
+  heures.
+- Un système illisible attend de son côté ; les autres continuent.
 
-- **Tester le fournisseur météo** — effectue une requête en direct vers
-  Open-Meteo et affiche la température et l'humidité actuelles sous le
-  bouton.
-- **Identifier un appareil** — choisissez un de vos appareils dans la liste
-  et il se signale (la lampe de démonstration « clignote » dans les logs).
+## Données et conditions
 
-## Scènes
-
-L'intégration ajoute ses propres cartes à l'éditeur de scènes (Gladys 5.1
-ou plus récent), dans la catégorie **Intégrations** :
-
-- **Mouvement détecté** (déclencheur) — lance la scène quand un détecteur
-  de démonstration voit bouger quelque chose. Choisissez éventuellement le
-  détecteur et ce qui a bougé (personne, animal) ; laissés vides, toute
-  détection correspond. Les actions suivantes peuvent lire ce qui a bougé
-  avec `{{triggerEvent.data.target}}`.
-- **Identifier un appareil** (action) — fait se signaler l'appareil choisi.
-  Elle indique si l'appareil a pu se signaler, pour que les actions
-  suivantes puissent en dépendre.
-
-## Tableau de bord
-
-Ajoutez le widget **État de la démo** à un tableau de bord : il affiche en
-direct la température de la station météo et la puissance de la prise du
-bureau, la connexion utilisée par la prise (en orange si dégradée) et la
-position observée. Son bouton **Identifier la lampe** fait se signaler la
-lampe de démonstration.
-
-## Dépannage
-
-L'intégration journalise tout ce qu'elle fait : consultez les logs de
-l'intégration depuis l'interface Gladys (ou `docker logs` sur l'hôte) avec
-`LOG_LEVEL=debug` pour le détail complet.
+- Données : Tigo Energy. Le statut de l'intégration le dit.
+- Vous utilisez l'API avec votre propre compte : en l'utilisant, vous acceptez
+  les [conditions de l'API Tigo](https://www.tigoenergy.com/api-terms-and-conditions).
+  Vos données ne circulent qu'entre votre Gladys et Tigo Energy.
+- L'API « v4 » plus récente qu'utilisent certains clients de la communauté est
+  celle de l'application mobile Tigo : elle n'est pas utilisée ici.

@@ -1,0 +1,182 @@
+[
+  {
+    "name": "a 403 of the login taken as refused credentials",
+    "file": "src/http.js",
+    "from": "  if (status === 403) {",
+    "to": "  if (status === 403) { if (login) return new TigoError('refused', 'x', { status });"
+  },
+  {
+    "name": "a 401 of a data path taken as refused credentials",
+    "file": "src/http.js",
+    "from": ": new TigoError('expired', 'token refused', { status });",
+    "to": ": new TigoError('refused', 'token refused', { status });"
+  },
+  {
+    "name": "a 401 right after a login retried (login per request)",
+    "file": "src/app.js",
+    "from": "if (fresh) throw new TigoError('token_denied'",
+    "to": "if (false) throw new TigoError('token_denied'"
+  },
+  {
+    "name": "refused credentials compared by their prints only in a running process",
+    "file": "src/app.js",
+    "from": "if (this.refusedKey !== undefined) return key === this.refusedKey;",
+    "to": "if (this.refusedKey !== undefined) return this.printsMatch(key);"
+  },
+  {
+    "name": "refused credentials after a restart known by their prints only (a twin saved meanwhile blocked)",
+    "file": "src/app.js",
+    "from": "      this.refusedKey = this.bootKey;",
+    "to": "      this.refusedKey = undefined;"
+  },
+  {
+    "name": "a summary older than 2 hours published",
+    "file": "src/app.js",
+    "from": "if (ageMs > TIMINGS.staleAfter) {",
+    "to": "if (ageMs > 100 * TIMINGS.staleAfter) {"
+  },
+  {
+    "name": "the same source time published again",
+    "file": "src/app.js",
+    "from": "if (last !== undefined && t <= last",
+    "to": "if (last !== undefined && t < last"
+  },
+  {
+    "name": "a source time of the future published",
+    "file": "src/app.js",
+    "from": "if (t === undefined || t > serverNow + TIMINGS.futureSkew) {",
+    "to": "if (t === undefined) {"
+  },
+  {
+    "name": "published although /data was not saved",
+    "file": "src/app.js",
+    "from": "    if (saved) {",
+    "to": "    if (true) {"
+  },
+  {
+    "name": "one failing system stops every system",
+    "file": "src/app.js",
+    "from": "if (ACCOUNT_ERRORS.has(err?.kind) || err?.login) throw err;",
+    "to": "throw err;"
+  },
+  {
+    "name": "an error of the login taken for one system",
+    "file": "src/app.js",
+    "from": "if (ACCOUNT_ERRORS.has(err?.kind) || err?.login) throw err;",
+    "to": "if (ACCOUNT_ERRORS.has(err?.kind)) throw err;"
+  },
+  {
+    "name": "a failing system read at every interval",
+    "file": "src/app.js",
+    "from": "if (failure && mono < failure.due) return;",
+    "to": "if (false) return;"
+  },
+  {
+    "name": "a short token renewed at every request",
+    "file": "src/app.js",
+    "from": "Math.min(TIMINGS.tokenMargin, (e.expires - e.serverAt) / 2)",
+    "to": "TIMINGS.tokenMargin"
+  },
+  {
+    "name": "an expiry already past kept (login per request)",
+    "file": "src/app.js",
+    "from": " && expires > answer.serverNow",
+    "to": ""
+  },
+  {
+    "name": "the pause not kept in /data",
+    "file": "src/app.js",
+    "from": "    this.memory.pause = { kind: this.pause.kind, until: now + (this.pause.due - mono) };",
+    "to": ""
+  },
+  {
+    "name": "the attempt not saved before the read",
+    "file": "src/app.js",
+    "from": "    this.memory.lastAttemptAt = this.now();\n",
+    "to": ""
+  },
+  {
+    "name": "a held index not sent back (the drop published)",
+    "file": "src/app.js",
+    "from": "const sent = plausible ? value : guard.held ? guard.last?.value : undefined;",
+    "to": "const sent = value;"
+  },
+  {
+    "name": "requests not spaced",
+    "file": "src/app.js",
+    "from": "    if (left <= 0) return;\n    await new Promise",
+    "to": "    return;\n    await new Promise"
+  },
+  {
+    "name": "no daily budget",
+    "file": "src/app.js",
+    "from": "if (this.memory.requests.count >= LIMITS.dailyRequests) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "the wait between two requests not cut by stop",
+    "file": "src/app.js",
+    "from": "    this.cutGap();\n    if (this.storeTimer) {",
+    "to": "    if (this.storeTimer) {"
+  },
+  {
+    "name": "a request sent after stop",
+    "file": "src/app.js",
+    "from": "if (this.closed || generation !== this.generation) {\n      throw new TigoError('aborted', 'stopped');",
+    "to": "if (false) {\n      throw new TigoError('aborted', 'stopped');"
+  },
+  {
+    "name": "the list of systems read at every interval",
+    "file": "src/app.js",
+    "from": "mono >= this.systemsAt + TIMINGS.systemsEvery",
+    "to": "true"
+  },
+  {
+    "name": "an index of 0 accepted",
+    "file": "src/guard.js",
+    "from": "if (!Number.isFinite(value) || value <= 0) {",
+    "to": "if (!Number.isFinite(value)) {"
+  },
+  {
+    "name": "a text read as a number",
+    "file": "src/model.js",
+    "from": "else if (typeof value === 'string' && /^-?\\d{1,15}(\\.\\d{1,12})?$/.test(value)) n = Number(value);",
+    "to": "else n = Number(value);"
+  },
+  {
+    "name": "a date without its offset read in the local zone",
+    "file": "src/model.js",
+    "from": "  if (!/^\\d{4}-",
+    "to": "  if (false && !/^\\d{4}-"
+  },
+  {
+    "name": "a token with CR/LF accepted",
+    "file": "src/model.js",
+    "from": "!/^[\\x21-\\x7e]{8,4096}$/.test(token)",
+    "to": "token.length < 8"
+  },
+  {
+    "name": "a user name with a colon accepted",
+    "file": "src/config.js",
+    "from": "!/[\\x00-\\x1f\\x7f:]/.test(text)",
+    "to": "!/[\\x00-\\x1f\\x7f]/.test(text)"
+  },
+  {
+    "name": "an answer too large read in full",
+    "file": "src/http.js",
+    "from": "          if (size > maxBytes) {",
+    "to": "          if (false) {"
+  },
+  {
+    "name": "a 429 not paused",
+    "file": "src/app.js",
+    "from": "    } else if (['rate_limited', 'unavailable', 'budget'].includes(err.kind)) {\n      this.failures += 1;\n      this.problem = undefined;\n      await this.setPause(err);",
+    "to": "    } else if (false) {\n      this.failures += 1;\n      this.problem = undefined;\n      await this.setPause(err);"
+  },
+  {
+    "name": "the retries of an unreadable /data stopped by new credentials",
+    "file": "src/app.js",
+    "from": "        if (this.closed) return;\n        if (await this.ensureLoaded()) {",
+    "to": "        if (this.closed || this.generation > 0) return;\n        if (await this.ensureLoaded()) {"
+  }
+]

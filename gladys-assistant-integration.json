@@ -1,177 +1,117 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "Solar optimizer monitoring",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Unofficial: solar systems of a Tigo EI Premium account, read only: power, production.",
+    "fr": "Non officiel : systèmes solaires d'un compte Tigo EI Premium, lecture seule : puissance, production."
   },
-  "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
+  "version": "0.1.0",
+  "docker_image": "ghcr.io/lm1lc3n7/gladys-tigo-energy:0.1.0",
   "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "cover_image": "https://raw.githubusercontent.com/LM1LC3N7/gladys-tigo-energy/main/cover.png",
+  "categories": ["energy"],
+  "transports": ["cloud"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": { "en": "Before you start", "fr": "Avant de commencer" },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Unofficial connector, not affiliated with Tigo Energy. It reads the solar systems of your Tigo Energy Intelligence (EI) account through the official REST API v3, read only: DC power, lifetime production (an energy index checked before Gladys counts it), production of the day, recent alerts and status. The API is only open to accounts with an EI Premium subscription (about 20 US$ a year per site up to 35 modules, one-month trial): without it, nothing can be read. You use the API with your own account and accept the Tigo API Terms. Never tested yet with a real account.",
+        "fr": "Connecteur non officiel, sans lien avec Tigo Energy. Il lit les systèmes solaires de votre compte Tigo Energy Intelligence (EI) par l'API REST officielle v3, en lecture seule : puissance DC, production totale (un index d'énergie vérifié avant que Gladys le compte), production du jour, alertes récentes et état. L'API n'est ouverte qu'aux comptes avec un abonnement EI Premium (environ 20 $ US par an et par site jusqu'à 35 modules, essai d'un mois) : sans lui, rien ne peut être lu. Vous utilisez l'API avec votre propre compte et acceptez les conditions de l'API Tigo. Jamais testé encore avec un vrai compte."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://www.tigoenergy.com/ei/pricing",
+          "label": { "en": "EI subscriptions", "fr": "Abonnements EI" }
+        },
+        {
+          "url": "https://www.tigoenergy.com/api-terms-and-conditions",
+          "label": { "en": "Tigo API Terms", "fr": "Conditions de l'API Tigo" }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
+      "key": "username",
+      "type": "string",
       "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "label": { "en": "User name (e-mail)", "fr": "Identifiant (e-mail)" },
+      "description": {
+        "en": "The e-mail address you sign in to Tigo EI with.",
+        "fr": "L'adresse e-mail avec laquelle vous vous connectez à Tigo EI."
+      },
+      "placeholder": { "en": "e.g. me@example.org", "fr": "ex. moi@exemple.fr" }
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
+      "key": "password",
+      "type": "secret",
       "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
-      "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
-    },
-    {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "label": { "en": "Password", "fr": "Mot de passe" },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
-      },
+        "en": "The password of your Tigo EI account. Kept by Gladys in its database, never shown again, sent only to Tigo Energy (at the login, which gives a session token kept in memory only).",
+        "fr": "Le mot de passe de votre compte Tigo EI. Gardé par Gladys dans sa base, jamais réaffiché, envoyé seulement à Tigo Energy (à la connexion, qui donne un jeton de session gardé en mémoire seulement)."
+      }
+    },
+    {
+      "key": "poll_seconds",
+      "type": "number",
       "required": false,
       "default": 300,
       "min": 60,
-      "max": 3600
+      "max": 3600,
+      "label": { "en": "Refresh interval (seconds)", "fr": "Intervalle de relecture (secondes)" },
+      "description": {
+        "en": "How often the summary of each system is read (one request per system, 1 s apart; the list of systems every 15 minutes). The Tigo cloud updates it every few minutes.",
+        "fr": "Fréquence de lecture du résumé de chaque système (une requête par système, à 1 s d'écart ; la liste des systèmes toutes les 15 minutes). Le cloud Tigo le met à jour toutes les quelques minutes."
+      }
+    },
+    {
+      "key": "max_power_kw",
+      "type": "number",
+      "required": false,
+      "default": 36,
+      "min": 1,
+      "max": 1000,
+      "label": {
+        "en": "Maximum power of a system (kW)",
+        "fr": "Puissance maximale d'un système (kW)"
+      },
+      "description": {
+        "en": "The most one system may produce. A production index that rises faster, or drops, is held back until you accept it.",
+        "fr": "Le plus qu'un système peut produire. Un index de production qui monte plus vite, ou qui baisse, est retenu jusqu'à ce que vous l'acceptiez."
+      }
+    },
+    {
+      "key": "language",
+      "type": "select",
+      "required": false,
+      "default": "fr",
+      "label": { "en": "Language of the names", "fr": "Langue des noms" },
+      "options": [
+        { "value": "fr", "label": { "en": "French", "fr": "Français" } },
+        { "value": "en", "label": { "en": "English", "fr": "Anglais" } }
+      ]
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
+      "key": "test_connection",
+      "timeout_seconds": 90,
+      "label": { "en": "Test the connection", "fr": "Tester la connexion" },
+      "description": {
+        "en": "Shows the last result and the next read; reads only once the interval has passed (never during a pause), or once per click after refused credentials.",
+        "fr": "Affiche le dernier résultat et la prochaine lecture ; ne lit que si l'intervalle est passé (jamais pendant une pause), ou une fois par clic après des identifiants refusés."
+      }
     },
     {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
-    }
-  ],
-  "scene_triggers": [
-    {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
-      "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
-      },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
-        },
-        {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
-          "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
-          ]
-        }
-      ],
-      "variables": [
-        {
-          "key": "target",
-          "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
-        }
-      ]
-    }
-  ],
-  "scene_actions": [
-    {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
-      },
+      "key": "accept_index",
       "timeout_seconds": 15,
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ],
-      "outputs": [
-        {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
-        }
-      ]
-    }
-  ],
-  "widgets": [
-    {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
+      "label": { "en": "Accept the held indexes", "fr": "Accepter les index retenus" },
       "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
-      },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+        "en": "Only when the status shows an index held back (a jump or a drop) that is right: it is taken at the next read, once.",
+        "fr": "Seulement quand le statut affiche un index retenu (un saut ou une baisse) qui est juste : il est pris à la prochaine lecture, une fois."
+      }
     }
   ]
 }
