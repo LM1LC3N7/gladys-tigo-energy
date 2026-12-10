@@ -1,8 +1,9 @@
 // -----------------------------------------------------------------------------
 // Texts shown in Gladys (connection status, buttons, device and feature
-// names), in English and French. Names are 30 characters at most and never
-// carry the Tigo brand (the API Terms allow the marks only to say where the
-// data comes from): the brand is only in the attribution of the status.
+// names), in English and French. Names are 30 characters at most. The Tigo
+// brand appears only where it says where the data comes from (API Terms 2.2
+// (b) and 3.7): the "Tigo – " prefix of the devices and the attribution of
+// the status; never in the store name, a feature or an action.
 // -----------------------------------------------------------------------------
 
 /** The text of `texts` in `language`, English otherwise. */
@@ -31,8 +32,11 @@ const kwh = (value) =>
     `${value.toLocaleString('fr-FR', { maximumFractionDigits: 3 }).replace(/\u202f|\u00a0/g, ' ')} kWh`,
   );
 
-/** The device name starts with this, then the name of the system (20 characters at most). */
-export const DEVICE_PREFIX = both('Solar – ', 'Solaire – ');
+/**
+ * The device name starts with this, then the name of the system (20
+ * characters at most): the attribution of the data on the dashboards.
+ */
+export const DEVICE_PREFIX = both('Tigo – ', 'Tigo – ');
 
 export const FEATURE_NAMES = {
   power: both('Solar power', 'Puissance solaire'),
@@ -68,8 +72,8 @@ export const T = {
     'Le cloud Tigo a refusé cet identifiant ou ce mot de passe (HTTP 401). Plus rien n’est envoyé avec eux : saisissez-en d’autres, ou cliquez sur « Tester la connexion » pour les essayer une fois.',
   ),
   denied: both(
-    'The Tigo cloud denies API access (HTTP 403): the API needs an active EI Premium subscription. Tried again later.',
-    'Le cloud Tigo refuse l’accès à l’API (HTTP 403) : l’API demande un abonnement EI Premium actif. Nouvel essai plus tard.',
+    'The Tigo cloud denies API access (HTTP 403): most likely no active EI Premium subscription (the API needs one). Tried again later.',
+    'Le cloud Tigo refuse l’accès à l’API (HTTP 403) : probablement pas d’abonnement EI Premium actif (l’API en demande un). Nouvel essai plus tard.',
   ),
   tokenDenied: both(
     'The Tigo cloud refuses the new session (HTTP 401 right after the login): tried again later.',

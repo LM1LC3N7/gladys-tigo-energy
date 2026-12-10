@@ -19,7 +19,7 @@ is its only runtime dependency. Neighbour module: gladys-solar-manager.
 npm install
 gi test        # node --test, on this VM (RAM-capped)
 gi ci          # the whole CI locally: Prettier, ESLint, Node 22 and 24, Docker, store validator
-node scripts/cover.mjs cover.png    # regenerates the cover (800x534, no brand logo)
+node scripts/cover.mjs cover.png    # the base cover (800x534); the logo goes on it with logo-cover.sh
 heavy memcap node scripts/mutants.mjs   # mutation check of the guards (one at a time)
 ```
 
@@ -35,7 +35,7 @@ src/guard.js          index guard of gladys-p1-monitor (as is)
 src/devices.js        one device per system, features, UUID v5 of the 30-min feature
 src/store.js          /data (FileStore: missing = empty, unreadable = NOT empty) + repair
 src/publisher.js      states to Gladys within 250 a minute
-src/i18n.js           texts (en, fr), names of 30 characters at most, never the brand
+src/i18n.js           texts (en, fr), names of 30 characters at most, brand only in the device prefix
 test/                 node --test, fake Gladys of the SDK, fake cloud, virtual and real clocks
 scripts/              cover generator, mutants (list in scripts/mutants.json)
 ```
@@ -64,9 +64,12 @@ scripts/              cover generator, mutants (list in scripts/mutants.json)
 - **The user name, the password and the token** stay in memory: never in a
   log, a status, an error, `/data`. Refused credentials leave two 8-bit prints
   of a salted HMAC in `/data`; in a running process they are compared in full.
-- **No brand in a displayed name** (store name, device prefix, features,
-  actions): the API Terms allow the Tigo marks only to say where the data comes
-  from (status attribution, docs). Never the API of the mobile app (`mapi`, v4).
+- **The brand only to attribute the data** (API Terms 2.2 (b), 3.7): the
+  "Tigo – " device prefix, the status attribution, the docs; never in the
+  store name, a feature or an action. Never the API of the mobile app (`mapi`, v4).
+- **Sources**: the official PDF "Tigo REST API V3" (help center, article
+  attachment 360041622173). A field it does not list (`status`,
+  `recent_alerts_count`) is never taken for granted.
 - **Energy**: the source time of each summary is saved to `/data` before its
   values are published; the lifetime production goes through `src/guard.js`.
 - **Clocks**: `monotonic` paces reads and pauses; the wall clock only dates

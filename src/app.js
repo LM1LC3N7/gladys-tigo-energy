@@ -6,8 +6,10 @@
 // - One cycle every interval (5 minutes by default): a login when there is no
 //   token (or it expires within a day by the server's clock), the list of
 //   systems every 15 minutes, then the summary of each system (10 at most),
-//   requests 1 second apart. Summary values are published only when their
-//   source time (`updated_on`) is new and less than 2 hours old by the
+//   requests 2 seconds apart. The interval is never under 30 s per system
+//   (the daily budget of 4,000 requests holds whatever the settings).
+//   Summary values are published only when their source time
+//   (`updated_on`) is new and less than 2 hours old by the
 //   server's clock; the lifetime production passes the index guard
 //   (src/guard.js). The new source times and guard states are saved to /data
 //   BEFORE anything is published.
@@ -18,10 +20,15 @@
 // - A 401 of the login is refused credentials: nothing more is sent with them
 //   (two 8-bit prints of a salted hash in /data, the credentials themselves in
 //   memory only) until others are saved or the Test button tries them once. A
-//   401 of a data path is the token: one new login, one retry; a 401 again
-//   right after a login, or any 403, is never refused credentials.
+//   401 of a data path is the token: one new login per cycle, one retry; a
+//   401 again right after a login, or any 403, is never refused credentials.
+//   A 401 on the summary of one system while a token works in the same cycle
+//   (or another system reads with it) spaces that system alone; only when no
+//   call of the cycle accepts the token is it the account (`token_denied`).
 // - A system whose summary fails (403, 404, an unreadable answer) is spaced
 //   on its own (doubled up to 1 hour); the others go on.
+// - A failure is judged against the credentials the cycle sent: new ones
+//   saved meanwhile are never taken for refused ones.
 // - Two clocks: `monotonic` paces the reads and the pauses (a wall clock set
 //   back or forward never stops nor hurries them); `now` (wall) only dates
 //   what /data keeps. The index guard is fed the source time of the summary.
@@ -190,6 +197,15 @@ export class TigoApp {
     this.problem = undefined;
     this.problemReason = '';
     this.okOnce = false;
+  }
+
+  /**
+   * The interval in use: the one set, never under `perSystem` per system of
+   * the last list (3 systems at 60 s would spend the daily budget by evening).
+   */
+  get pollMs() {
+    const systems = Math.max(1, this.systems?.length ?? 1);
+    return Math.max(this.config.pollMs, systems * TIMINGS.perSystem);
   }
 
   get blocked() {
@@ -407,9 +423,9 @@ export class TigoApp {
     return this.printsMatch(key);
   }
 
-  async refuse() {
+  /** `key`: the credentials the refused login sent (captured when the cycle started). */
+  async refuse(key) {
     const salt = this.newSalt();
-    const key = credentialsOf(this.config);
     this.memory.refused = { salt, fp: prints(salt, key) };
     this.refusedKey = key;
     this.token = undefined;
@@ -432,7 +448,7 @@ export class TigoApp {
 
   /** The monotonic time from which the next cycle may start, from the caller's clock read. */
   dueAt(mono) {
-    let due = this.lastReadAt === undefined ? mono : this.lastReadAt + this.config.pollMs;
+    let due = this.lastReadAt === undefined ? mono : this.lastReadAt + this.pollMs;
     if (this.backoffDue !== undefined) due = Math.max(due, this.backoffDue);
     return Math.max(due, mono + this.pauseLeft(mono));
   }
@@ -555,6 +571,7 @@ export class TigoApp {
     }
     const { token, expires } = parsed;
     this.token = token;
+    if (this.run) this.run.loggedIn = true;
     // Dated by the server's Date header only; an expiry already past by it is
     // unreadable (kept until a 401, never a login per request).
     this.tokenExpiry =
@@ -571,32 +588,52 @@ export class TigoApp {
 
   /**
    * `call(token)` with a valid token: a login first when there is none (or
-   * it expires soon); a 401 with an older token: one new login, one retry; a
-   * 401 with the token of this very login: `token_denied` (never refused
-   * credentials).
+   * it expires soon). A 401 with an older token: one new login (one per
+   * cycle at most), one retry. A 401 with a token of this cycle's login:
+   * `token_denied` (never refused credentials) — except for the summary of
+   * one system (`system`): `system_denied`, that system alone, judged at the
+   * end of the cycle (the account only when no call accepted the token).
    */
-  async authed(call) {
-    let fresh = false;
+  async authed(call, { system = false } = {}) {
+    const run = this.run ?? (this.run = this.newRun());
     if (!this.token || this.tokenExpiring(this.monotonic())) {
       this.token = undefined;
       await this.login();
-      fresh = true;
     }
+    let token = this.token;
     try {
-      return await call(this.token);
+      const result = await call(token);
+      run.accepted = token;
+      return result;
     } catch (err) {
       if (err?.kind !== 'expired') throw err;
-      this.token = undefined;
-      if (fresh) throw new TigoError('token_denied', 'new token refused', { status: 401 });
     }
-    await this.login();
-    try {
-      return await call(this.token);
-    } catch (err) {
-      if (err?.kind !== 'expired') throw err;
-      this.token = undefined;
-      throw new TigoError('token_denied', 'new token refused', { status: 401 });
+    // This token reads another path of this cycle: the 401 is this system's.
+    if (system && run.accepted === token) {
+      throw new TigoError('system_denied', 'token refused for this system', { status: 401 });
     }
+    if (!run.loggedIn) {
+      this.token = undefined;
+      await this.login();
+      token = this.token;
+      try {
+        const result = await call(token);
+        run.accepted = token;
+        return result;
+      } catch (err) {
+        if (err?.kind !== 'expired') throw err;
+      }
+    }
+    if (system) {
+      throw new TigoError('system_denied', 'token refused for this system', { status: 401 });
+    }
+    this.token = undefined;
+    throw new TigoError('token_denied', 'new token refused', { status: 401 });
+  }
+
+  /** The state of one cycle: a login made, the token a call accepted, the systems denied. */
+  newRun() {
+    return { loggedIn: false, accepted: undefined, denied: [] };
   }
 
   // --- The read cycle --------------------------------------------------------------
@@ -608,7 +645,9 @@ export class TigoApp {
   async cycle({ force = false } = {}) {
     const generation = this.generation;
     if (this.closed || !this.loaded || this.config.problem) return;
-    if (!force && this.isRefused(credentialsOf(this.config))) return;
+    // The credentials this cycle sends: a refusal is theirs, never those saved meanwhile.
+    const key = credentialsOf(this.config);
+    if (!force && this.isRefused(key)) return;
     const mono = this.monotonic();
     if (this.pauseLeft(mono) > 0) return;
     if (!force && this.dueAt(mono) > mono) return;
@@ -619,6 +658,8 @@ export class TigoApp {
     if (generation !== this.generation) return;
     /** States to publish once /data holds what they depend on. */
     const outgoing = [];
+    const run = this.newRun();
+    this.run = run;
     try {
       if (this.systems === undefined || mono >= this.systemsAt + TIMINGS.systemsEvery) {
         await this.readSystemsList(generation, outgoing, mono);
@@ -628,6 +669,15 @@ export class TigoApp {
         await this.readSystem(generation, system, outgoing);
         if (generation !== this.generation) return;
       }
+      if (run.denied.length > 0 && run.accepted === undefined) {
+        // No call of the cycle accepted the token: the account's, not the systems'.
+        for (const { id, failure } of run.denied) {
+          if (failure) this.systemFailures.set(id, failure);
+          else this.systemFailures.delete(id);
+        }
+        this.token = undefined;
+        throw new TigoError('token_denied', 'new token refused', { status: 401 });
+      }
     } catch (err) {
       if (generation !== this.generation) return;
       // What was read before the failure is saved, then published (never lost:
@@ -635,8 +685,12 @@ export class TigoApp {
       if ((await this.save()) && generation === this.generation) {
         for (const [featureId, value] of outgoing) this.publisher.push(featureId, value);
       }
-      await this.failed(err);
+      // New credentials saved during that save: this failure is not theirs.
+      if (generation !== this.generation) return;
+      await this.failed(err, key);
       return;
+    } finally {
+      if (this.run === run) this.run = undefined;
     }
     if (generation !== this.generation) return;
     // Reset only by a readable cycle: an unreadable one keeps doubling the wait.
@@ -688,18 +742,20 @@ export class TigoApp {
     let answer;
     let parsed;
     try {
-      answer = await this.authed((token) =>
-        readSummary(this.send, system.id, { token, ...this.options() }),
+      answer = await this.authed(
+        (token) => readSummary(this.send, system.id, { token, ...this.options() }),
+        { system: true },
       );
       if (generation !== this.generation) return;
       parsed = parseSummary(answer.json);
     } catch (err) {
       if (ACCOUNT_ERRORS.has(err?.kind) || err?.login) throw err;
+      if (err?.kind === 'system_denied') this.run?.denied.push({ id: system.id, failure });
       const count = (failure?.count ?? 0) + 1;
-      const wait = Math.min(this.config.pollMs * 2 ** Math.min(count, 10), TIMINGS.deniedMax);
+      const wait = Math.min(this.pollMs * 2 ** Math.min(count, 10), TIMINGS.deniedMax);
       this.systemFailures.set(system.id, {
         count,
-        due: this.monotonic() + Math.max(this.config.pollMs, wait),
+        due: this.monotonic() + Math.max(this.pollMs, wait),
       });
       this.logger.warn(`Reading the summary of system ${system.id} failed: ${errorReason(err)}`);
       return;
@@ -780,13 +836,13 @@ export class TigoApp {
     return entry.guard;
   }
 
-  /** A failed cycle: a refusal, a pause, or a longer wait. */
-  async failed(err) {
+  /** A failed cycle: a refusal (of `key`, the credentials sent), a pause, or a longer wait. */
+  async failed(err, key) {
     if (err.kind === 'aborted') return;
     this.logger.warn(`Reading the Tigo cloud failed: ${errorReason(err)}`);
     if (err.kind === 'refused') {
       this.problem = 'refused';
-      await this.refuse();
+      await this.refuse(key);
     } else if (['rate_limited', 'unavailable', 'budget'].includes(err.kind)) {
       this.failures += 1;
       this.problem = undefined;
@@ -797,8 +853,8 @@ export class TigoApp {
       this.problem = err.kind === 'denied' ? 'denied' : denied ? 'token_denied' : 'failed';
       this.problemReason = errorReason(err);
       const limit = denied ? TIMINGS.deniedMax : TIMINGS.backoffMax;
-      const wait = Math.min(this.config.pollMs * 2 ** Math.min(this.failures, 10), limit);
-      this.backoffDue = this.monotonic() + Math.max(this.config.pollMs, wait);
+      const wait = Math.min(this.pollMs * 2 ** Math.min(this.failures, 10), limit);
+      this.backoffDue = this.monotonic() + Math.max(this.pollMs, wait);
     }
     await this.publishStatus();
     await this.publishBadges();
@@ -822,7 +878,7 @@ export class TigoApp {
       kind = 'unavailable';
       const steps = TIMINGS.unavailable;
       wait = Math.max(
-        this.config.pollMs,
+        this.pollMs,
         steps[Math.min(Math.max(0, this.failures - 1), steps.length - 1)],
       );
     }

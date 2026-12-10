@@ -148,11 +148,12 @@ test('the actions are those of the code, with a handler each', () => {
   }
 });
 
-test('no brand in the names shown: store name, device prefix, feature names', () => {
+test('the brand only to attribute the data: the "Tigo – " device prefix, never the store name, a feature, an action', () => {
   const brand = /tigo/i;
   assert.doesNotMatch(manifest.name, brand);
   for (const lang of ['en', 'fr']) {
-    assert.doesNotMatch(DEVICE_PREFIX[lang], brand);
+    // API Terms 2.2 (b) and 3.7: the marks only to say where the data comes from.
+    assert.equal(DEVICE_PREFIX[lang], 'Tigo – ');
     for (const name of Object.values(FEATURE_NAMES)) assert.doesNotMatch(name[lang], brand);
     for (const action of manifest.actions) assert.doesNotMatch(action.label[lang], brand);
   }
@@ -167,6 +168,9 @@ test('the devices: names of 30 characters at most, read only, units of the core,
   for (const language of LANGUAGES) {
     devices.push(buildDevice(gladys, { id: '1', name: 'x'.repeat(20) }, language));
     devices.push(buildDevice(gladys, { id: '123456789012' }, language));
+    devices.push(
+      buildDevice(gladys, { id: '5', name: 'y', status: 'Active', alerts: 0 }, language),
+    );
   }
   for (const device of devices) {
     assert.ok(device.name.length <= 30, device.name);

@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import { loginHeaders, tokenHeaders } from '../src/api.js';
 import { normalizeConfig, passwordOf, userOf } from '../src/config.js';
-import { deviceName, summaryStates, systemStates } from '../src/devices.js';
+import { buildDevice, deviceName, summaryStates, systemStates } from '../src/devices.js';
 import { IndexGuard } from '../src/guard.js';
 import { createTransport, parseJson, parseRetryAfter, statusError } from '../src/http.js';
 import { num, parseLogin, parseSummary, parseSystems, textOf, timeOf } from '../src/model.js';
@@ -147,8 +147,8 @@ test('model: summary in Wh -> kWh, unknown stays unknown', () => {
 });
 
 test('devices: names bounded, states only for known values (never 0 from unknown)', async () => {
-  assert.equal(deviceName({ id: '1', name: 'Garage' }, 'fr'), 'Solaire – Garage');
-  assert.equal(deviceName({ id: '99' }, 'en'), 'Solar – 99');
+  assert.equal(deviceName({ id: '1', name: 'Garage' }, 'fr'), 'Tigo – Garage');
+  assert.equal(deviceName({ id: '99' }, 'en'), 'Tigo – 99');
   assert.ok(deviceName({ id: '1', name: 'x'.repeat(20) }, 'fr').length <= 30);
   const gladys = {
     externalIds: (type, id) => ({
@@ -164,6 +164,17 @@ test('devices: names bounded, states only for known values (never 0 from unknown
     ['d:system:1:alerts', { state: 0 }],
     ['d:system:1:status', { text: 'Active' }],
   ]);
+  // Alerts and status are not in the official v3 documentation: declared only once seen.
+  const roles = (system) =>
+    buildDevice(gladys, system, 'en').features.map((f) => f.external_id.split(':').at(-1));
+  assert.deepEqual(roles({ id: '1', alerts: undefined, status: undefined }), [
+    'power',
+    'production_index',
+    'production_30min',
+    'daily_production',
+  ]);
+  assert.deepEqual(roles({ id: '1', alerts: 3, status: undefined }).at(-1), 'alerts');
+  assert.deepEqual(roles({ id: '1', alerts: 0, status: 'Active' }).slice(-2), ['alerts', 'status']);
 });
 
 test('/data repaired: future dates brought back, a pause past its end dropped, junk ignored', () => {

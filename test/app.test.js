@@ -28,6 +28,7 @@ import {
   fakeCloud,
   isoOffset,
   reply,
+  UNDOCUMENTED,
   setup,
   summaryOf,
   systemOf,
@@ -68,10 +69,9 @@ test('first cycle: login in Basic, systems and summary with the token, the devic
   for (const r of cloud.requests) {
     assert.ok(!r.url.toString().includes(PASSWORD) && !r.url.toString().includes(USER));
   }
-  // The requests 1 s apart at least.
   const [d] = gladys.fake.discoveredDevices;
   assert.equal(d.external_id, dev());
-  assert.equal(d.name, 'Solaire – Roof');
+  assert.equal(d.name, 'Tigo – Roof');
   await createAll();
   assert.equal(gladys.fake.lastState(F('power')), 3120);
   assert.equal(gladys.fake.lastState(F('production_index')), 40918.712);
@@ -85,8 +85,12 @@ test('first cycle: login in Basic, systems and summary with the token, the devic
   assertNoSecret(ctx);
 });
 
-test('alerts and status come with the list of systems; the text is a text, never a number', async (t) => {
-  const ctx = await setup(t);
+test('alerts and status (undocumented) come with the list of systems; the text is a text, never a number', async (t) => {
+  const clock = testClock({ start: START });
+  const cloud = fakeCloud(clock, {
+    systems: () => ({ systems: [systemOf(SYSTEM, UNDOCUMENTED)] }),
+  });
+  const ctx = await setup(t, { clock, cloud });
   const { gladys, createAll, wait } = ctx;
   await createAll();
   await wait(15 * MINUTE);
@@ -95,7 +99,7 @@ test('alerts and status come with the list of systems; the text is a text, never
   assert.ok(published.includes('"text":"Active"'), 'status published as a text');
 });
 
-test('the requests of a cycle are spaced by 1 s (two systems)', async (t) => {
+test('the requests of a cycle are spaced by 2 s (two systems)', async (t) => {
   const clock = testClock({ start: START });
   const at = [];
   const cloud = fakeCloud(clock, {
@@ -109,7 +113,7 @@ test('the requests of a cycle are spaced by 1 s (two systems)', async (t) => {
   await setup(t, { clock, cloud });
   assert.equal(cloud.count('summary'), 2);
   const gaps = at.slice(1).map((v, i) => v - at[i]);
-  for (const gap of gaps) assert.ok(gap >= 999, `gap ${gap}`);
+  for (const gap of gaps) assert.ok(gap >= 1999, `gap ${gap}`);
 });
 
 test('a value that is not a number is never published (null, text, out of range)', async (t) => {
@@ -117,7 +121,9 @@ test('a value that is not a number is never published (null, text, out of range)
   const cloud = fakeCloud(clock, {
     summary: ({ now }) =>
       summaryOf(now, { last_power_dc: 'n/a', daily_energy_dc: null, lifetime_energy_dc: '' }),
-    systems: () => ({ systems: [systemOf(SYSTEM, { recent_alerts_count: 'none' })] }),
+    systems: () => ({
+      systems: [systemOf(SYSTEM, { status: 'Active', recent_alerts_count: 'none' })],
+    }),
   });
   const { gladys, createAll, wait } = await setup(t, { clock, cloud });
   await createAll();
@@ -572,4 +578,98 @@ test('an expiry already past by the server clock: the token is kept until a 401,
   assert.equal(cloud.count('login'), 1);
   await wait(3 * POLL);
   assert.equal(cloud.count('login'), 1);
+});
+
+test('new credentials saved during the save that follows a login 401: never taken for refused ones, tried at once', async (t) => {
+  const clock = testClock({ start: START });
+  const cloud = fakeCloud(clock);
+  const accept = cloud.routes.login;
+  cloud.routes.login = () => reply(401, { name: 'Unauthorized' });
+  const store = createMemoryStore();
+  const save = store.save;
+  let gladys;
+  let swapped = false;
+  store.save = async (next) => {
+    // The save right after the refused login: the user saves another password meanwhile.
+    if (!swapped && cloud.count('login') === 1) {
+      swapped = true;
+      cloud.routes.login = accept;
+      await gladys.fake.configUpdated({ ...CONFIG, password: OTHER_PASSWORD });
+    }
+    return save(next);
+  };
+  const ctx = await setup(t, { clock, cloud, store, connect: false });
+  gladys = ctx.gladys;
+  await gladys.connect();
+  await ctx.wait(0);
+  await ctx.wait(5 * SECOND);
+  assert.ok(swapped, 'the password changed during that save');
+  const basic = Buffer.from(`${USER}:${OTHER_PASSWORD}`).toString('base64');
+  const tried = cloud.requests.filter(
+    (r) => r.kind === 'login' && r.headers.Authorization === `Basic ${basic}`,
+  );
+  assert.equal(tried.length, 1, 'the new password tried at once');
+  assert.ok(!store.data.refused, 'nothing refused in /data');
+  assert.ok(
+    !ctx.logger.lines.some((l) => /refused the user name or password/.test(l)),
+    'the refusal of the old password is not applied to anything',
+  );
+  assert.equal(status(gladys).connected, true);
+  assert.equal(cloud.count('summary'), 1);
+});
+
+test('a 401 on the summary of one system: that system alone is spaced, the others read at every interval, one login per cycle at most', async (t) => {
+  const clock = testClock({ start: START });
+  const cloud = fakeCloud(clock, {
+    systems: () => ({
+      systems: [systemOf('101', { name: 'East' }), systemOf('202', { name: 'West' })],
+    }),
+  });
+  const summary = cloud.routes.summary;
+  cloud.routes.summary = (c) =>
+    c.query.system_id === '101' ? reply(401, { name: 'Unauthorized', status: 401 }) : summary(c);
+  const { app, gladys, wait, store } = await setup(t, { clock, cloud });
+  const reads = (id) => cloud.requests.filter((r) => r.query.system_id === id);
+  await wait(3 * HOUR);
+  const west = reads('202').map((r) => r.now);
+  assert.ok(west.length >= 36, `the healthy system read at every interval (${west.length})`);
+  for (let i = 1; i < west.length; i += 1) {
+    assert.ok(west[i] - west[i - 1] <= POLL + 30 * SECOND, `${west[i] - west[i - 1]} ms`);
+  }
+  assert.ok(reads('101').length < 12, 'the failing system spaced on its own');
+  assert.equal(app.problem, undefined, 'never the account');
+  assert.equal(store.data.refused, null);
+  assert.equal(status(gladys).connected, true);
+  assert.match(status(gladys).message.en, /1 system not readable now/);
+  // One login per cycle at most: two logins are never within one cycle.
+  const logins = cloud.requests.filter((r) => r.kind === 'login').map((r) => r.now);
+  for (let i = 1; i < logins.length; i += 1) {
+    assert.ok(
+      logins[i] - logins[i - 1] >= POLL - SECOND,
+      `logins ${logins[i] - logins[i - 1]} ms apart`,
+    );
+  }
+});
+
+test('the interval is never under 30 s per system: 3 systems at 60 s are read all day within the daily budget', async (t) => {
+  const clock = testClock({ start: START });
+  const ids = ['1', '2', '3'];
+  const cloud = fakeCloud(clock, {
+    systems: () => ({ systems: ids.map((id) => systemOf(id, { name: `S${id}` })) }),
+  });
+  const { wait, store, gladys } = await setup(t, {
+    clock,
+    cloud,
+    config: { ...CONFIG, poll_seconds: 60 },
+  });
+  for (let h = 0; h < 24; h += 1) {
+    await wait(HOUR);
+    assert.ok(!store.data.pause, `no pause at hour ${h}`);
+  }
+  assert.ok(cloud.requests.length < LIMITS.dailyRequests, `${cloud.requests.length} requests`);
+  for (const id of ids) {
+    const n = cloud.requests.filter((r) => r.query.system_id === id).length;
+    assert.ok(n >= 900, `system ${id} read ${n} times in a day (every 90 s)`);
+  }
+  assert.equal(status(gladys).connected, true);
 });

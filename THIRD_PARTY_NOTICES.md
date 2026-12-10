@@ -2,12 +2,16 @@
 
 This integration is licensed under the Apache License 2.0 (see `LICENSE`).
 
-It contains **no code ported from another project**. The official Tigo Energy
-Intelligence REST API v3 documentation sits in the Developer section of the EI
-portal, open to Premium subscribers only, and could not be read for this
-version. The paths, the login in HTTP Basic, the Bearer token and the field
-names of the answers were therefore cross-checked with two open-source clients,
-read only, no code copied:
+It contains **no code ported from another project**. The paths, the login in
+HTTP Basic, the Bearer token, the field names of the answers and their units
+follow the official documentation, **"Tigo REST API V3"** ("Provided by Tigo.
+© Copyright 2019 by Tigo Energy, Inc.", 31 pages), a public PDF attached to the
+help-center article "How To use the Tigo Energy API"
+(<https://support.tigoenergy.com/hc/en-us/article_attachments/360041622173>,
+read on 2026-12-10); nothing of it is copied here. The `status` and
+`recent_alerts_count` fields of the list of systems are not in that document:
+they come from two open-source clients, which were also used to cross-check the
+rest, read only, no code copied:
 
 - **PyTigo** 0.4.6 (commit 8908d40, 2026-12-02), by Blind Badger Studios, MIT
   License, <https://github.com/BlindBadgerStudios/PyTigo>: the cloud client of
@@ -35,7 +39,12 @@ gladys-solar-manager (same author, Apache-2.0).
 Runtime dependency: `@gladysassistant/integration-sdk` (Apache-2.0), with its
 own notices in its package.
 
-Tigo, Tigo Energy and Energy Intelligence are trademarks of Tigo Energy, Inc.
-They are used only to say where the data comes from (API Terms, section 2.2).
-This integration is unofficial and is not affiliated with, endorsed or
-sponsored by Tigo Energy, Inc. Data: Tigo Energy.
+Tigo, Tigo Energy, Energy Intelligence and the Tigo logo are trademarks of Tigo
+Energy, Inc. This integration is unofficial and is not affiliated with, endorsed
+or sponsored by Tigo Energy, Inc. The marks are used only to say where the data
+comes from (API Terms, section 2.2 (b)): the "Tigo – " prefix of the devices,
+the status and the docs. The logo on the cover (`assets/logo.png`) is the
+authorized logo shown under section 3.1 of the
+[Tigo API Terms](https://www.tigoenergy.com/api-terms-and-conditions),
+downloaded from that page (AVIF converted to PNG, otherwise unchanged).
+Data: Tigo Energy.

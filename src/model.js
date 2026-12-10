@@ -3,11 +3,13 @@
 // number, or a plain decimal string ("12.5"); null, '', a boolean or a text
 // is unknown, never 0; a value out of its bounds is unknown too.
 //
-// Shapes (Tigo EI REST API v3, cross-checked with the MIT client PyTigo
-// 0.4.6, verified by its author against a live account):
-// - login: `{ user: { user_id, auth, expires, ... } }`, `auth` the token;
-// - systems: `{ systems: [{ system_id, name, status, recent_alerts_count,
-//   timezone, ... }] }`;
+// Shapes: the official PDF "Tigo REST API V3" (Tigo help center, article
+// attachment 360041622173), cross-checked with the MIT client PyTigo 0.4.6:
+// - login: `{ user: { user_id, auth, expires (ISO 8601), user_type } }`,
+//   `auth` the token;
+// - systems (`page`, `limit`): `{ systems: [{ system_id, name, timezone,
+//   power_rating, ... }] }`; `status` and `recent_alerts_count` are NOT in
+//   the documentation (community clients read them): kept only when given;
 // - summary: `{ summary: { lifetime_energy_dc, ytd_energy_dc,
 //   daily_energy_dc (Wh), last_power_dc (W), updated_on (ISO 8601 with its
 //   offset) } }`.

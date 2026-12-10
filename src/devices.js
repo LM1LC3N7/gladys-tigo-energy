@@ -17,6 +17,9 @@
 //   - `alerts`: the recent alerts of the system (`recent_alerts_count`), a
 //     plain integer;
 //   - `status`: the status the cloud gives the system ("Active"...), a text.
+//   These two are NOT in the official documentation of the API v3 (community
+//   clients read them): declared only once the list of systems carries them,
+//   so a device never shows a feature that stays empty for ever.
 // No energy is ever taken for a consumption: the production index is not an
 // `energy-sensor`. Units are only those the core lists, fixed at creation.
 // -----------------------------------------------------------------------------
@@ -87,6 +90,7 @@ export const FEATURES = {
     min: 0,
     max: LIMITS.alertsMax,
     from: 'systems',
+    field: 'alerts',
   },
   status: {
     category: C.TEXT,
@@ -94,6 +98,7 @@ export const FEATURES = {
     min: 0,
     max: 0,
     from: 'systems',
+    field: 'status',
     text: true,
   },
 };
@@ -109,20 +114,30 @@ const PARENTS = new Set(
     .map((spec) => spec.parent),
 );
 
-/** The name of a device: "Solar – <name>" (30 characters at most), the id without a name. */
+/**
+ * The name of a device: "Tigo – <name>" (30 characters at most), the id
+ * without a name. The prefix attributes the data shown on the dashboards to
+ * Tigo (API Terms 3.7), the use of the marks section 2.2 (b) allows.
+ */
 export function deviceName(system, language) {
   return `${word(DEVICE_PREFIX, language)}${system.name ?? system.id}`.slice(0, 30).trimEnd();
 }
 
-/** The Gladys device of a system, its names in `language`. */
+/**
+ * The Gladys device of a system, its names in `language`. A feature of the
+ * list of systems (`from`) only when the list carries its value.
+ */
 export function buildDevice(gladys, system, language) {
   const ids = deviceIds(gladys, system.id);
+  const roles = Object.entries(FEATURES).filter(
+    ([, spec]) => !spec.field || system[spec.field] !== undefined,
+  );
   return {
     name: deviceName(system, language),
     external_id: ids.device,
     should_poll: false,
     params: [{ name: 'system_id', value: system.id }],
-    features: Object.entries(FEATURES).map(([role, spec]) => ({
+    features: roles.map(([role, spec]) => ({
       name: word(FEATURE_NAMES[role], language),
       external_id: ids.feature(role),
       ...(spec.derived || PARENTS.has(role) ? { id: uuidOf(ids.feature(role)) } : {}),

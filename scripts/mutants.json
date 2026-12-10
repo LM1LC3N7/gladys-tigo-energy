@@ -12,10 +12,10 @@
     "to": ": new TigoError('refused', 'token refused', { status });"
   },
   {
-    "name": "a 401 right after a login retried (login per request)",
+    "name": "a 401 right after a login of this cycle answered by another login (login per request)",
     "file": "src/app.js",
-    "from": "if (fresh) throw new TigoError('token_denied'",
-    "to": "if (false) throw new TigoError('token_denied'"
+    "from": "if (!run.loggedIn) {",
+    "to": "if (true) {"
   },
   {
     "name": "refused credentials compared by their prints only in a running process",
@@ -178,5 +178,41 @@
     "file": "src/app.js",
     "from": "        if (this.closed) return;\n        if (await this.ensureLoaded()) {",
     "to": "        if (this.closed || this.generation > 0) return;\n        if (await this.ensureLoaded()) {"
+  },
+  {
+    "name": "a login 401 judged after new credentials were saved during the save (r1 I1)",
+    "file": "src/app.js",
+    "from": "      if (generation !== this.generation) return;\n      await this.failed(err, key);",
+    "to": "      await this.failed(err, key);"
+  },
+  {
+    "name": "a 401 on the summary of one system stops the account (r1 I2)",
+    "file": "src/app.js",
+    "from": "    if (system) {",
+    "to": "    if (false) {"
+  },
+  {
+    "name": "a token no call of the cycle accepted taken for failing systems only",
+    "file": "src/app.js",
+    "from": "if (run.denied.length > 0 && run.accepted === undefined)",
+    "to": "if (false)"
+  },
+  {
+    "name": "the interval not stretched by the number of systems (daily budget spent by evening)",
+    "file": "src/app.js",
+    "from": "    return Math.max(this.config.pollMs, systems * TIMINGS.perSystem);",
+    "to": "    return this.config.pollMs;"
+  },
+  {
+    "name": "alerts and status (undocumented) declared before the cloud gives them",
+    "file": "src/devices.js",
+    "from": "    ([, spec]) => !spec.field || system[spec.field] !== undefined,",
+    "to": "    () => true,"
+  },
+  {
+    "name": "the devices without the attribution prefix",
+    "file": "src/i18n.js",
+    "from": "both('Tigo – ', 'Tigo – ')",
+    "to": "both('Solar – ', 'Solaire – ')"
   }
 ]

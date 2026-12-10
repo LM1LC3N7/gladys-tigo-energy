@@ -55,7 +55,13 @@ export const TIMINGS = {
   requestTimeout: 20 * SECOND,
   /** Two requests of one cycle at least this far apart (cut by stop()). */
   requestGap: 2 * SECOND,
-  /** The list of systems (names, status, alerts): every 15 minutes. */
+  /**
+   * The interval in use is never under this per system of the account:
+   * about 2,900 summaries a day whatever the number of systems, plus 96
+   * lists and the logins, within the daily budget (4,000).
+   */
+  perSystem: 30 * SECOND,
+  /** The list of systems (names, and the status and alerts when given): every 15 minutes. */
   systemsEvery: 15 * MINUTE,
   /** A token is renewed this long before its `expires`, by the server's clock. */
   tokenMargin: DAY,
@@ -95,7 +101,8 @@ export const LIMITS = {
   systems: 10,
   /**
    * Requests per UTC day: at the default pace (5 min) and 1 system, about
-   * 400. Reached (a loop, a bug), every path waits for the next UTC day.
+   * 400; never above about 3,100 with any setting (`perSystem`). Reached (a
+   * loop, a bug), every path waits for the next UTC day.
    */
   dailyRequests: 4000,
   userLength: 254,

@@ -3,17 +3,25 @@
 [Gladys Assistant](https://gladysassistant.com) external integration for the
 solar systems of a **Tigo Energy Intelligence** account, **read only**, through
 the official REST API v3 and your own credentials: DC power, lifetime
-production (a guarded energy index), production of the day, recent alerts and
-status.
+production (a guarded energy index), production of the day, and the recent
+alerts and status when the cloud gives them (not in the official documentation).
 
 > **The Tigo API needs an EI Premium subscription** (about 20 US$ a year per site
 > up to 35 modules, one-month trial). Unofficial, not affiliated with Tigo Energy,
 > Inc. Never tested with a real account nor a real system yet: tested against a
-> fake server built from the public description of the API only.
+> fake server built from the official "Tigo REST API V3" documentation only.
 
-Tigo, Tigo Energy and Energy Intelligence are trademarks of Tigo Energy, Inc.,
-used here only to say where the data comes from. Data: Tigo Energy. Using the
-API, you accept the [Tigo API Terms](https://www.tigoenergy.com/api-terms-and-conditions).
+> **Your data leaves the Tigo service.** This integration transmits the data of
+> your systems outside the Tigo service, to your Gladys; Tigo Energy, Inc. is not
+> responsible for the privacy, security or integrity of that data (Tigo API
+> Terms, section 4.1).
+
+Tigo, Tigo Energy, Energy Intelligence and the Tigo logo are trademarks of Tigo
+Energy, Inc. This integration is unofficial and is not affiliated with, endorsed
+or sponsored by Tigo Energy, Inc.; the marks are used only to say where the data
+comes from (the cover shows the logo the API Terms authorize, section 3.1).
+Data: Tigo Energy. Using the API, you accept the
+[Tigo API Terms](https://www.tigoenergy.com/api-terms-and-conditions).
 
 - User documentation: [English](docs/en.md), [français](docs/fr.md).
 - Changes: [CHANGELOG.md](CHANGELOG.md). Work in progress and decisions:

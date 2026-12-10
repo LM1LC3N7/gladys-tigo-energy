@@ -1,7 +1,7 @@
 // Generates cover.png (800x534) for gladys-tigo-energy: plain Node, no
 // dependency. A sun over a solar panel, a house and a battery, on a sky
-// gradient (no brand logo: the Tigo API Terms allow the marks only to say
-// where the data comes from).
+// gradient. The authorized Tigo logo (API Terms 3.1, assets/logo.png) is put
+// on it afterwards by the logo-cover.sh script of the lots, top right.
 // Usage: node scripts/cover.mjs cover.png
 import { writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';

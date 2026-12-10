@@ -1,7 +1,8 @@
 // -----------------------------------------------------------------------------
 // The app against the SDK's fake Gladys, a fake Tigo EI cloud behind the
-// transport (answers shaped after the REST API v3 as the MIT client PyTigo
-// reads it; synthetic values, never a captured answer) and a virtual clock
+// transport (answers shaped after the official PDF "Tigo REST API V3",
+// cross-checked with the MIT client PyTigo; synthetic values, never a
+// captured answer) and a virtual clock
 // (test/helpers/clock.js). No real account: the test credentials and tokens
 // are built at run time and have no real format.
 // -----------------------------------------------------------------------------
@@ -61,17 +62,20 @@ export const summaryOf = (now, extra = {}) => ({
   },
 });
 
+/** A system as the official v3 documentation lists it (no `status` nor `recent_alerts_count`). */
 export const systemOf = (id = SYSTEM, extra = {}) => ({
   system_id: Number(id),
+  created: '2026-01-05T09:00:00+00:00',
   external_id: null,
   name: 'Roof',
   timezone: 'America/Chicago',
   power_rating: 12000,
-  status: 'Active',
-  recent_alerts_count: 0,
-  has_monitored_modules: true,
+  turn_on_date: '2026-01-10',
   ...extra,
 });
+
+/** The two fields community clients read beyond the documentation. */
+export const UNDOCUMENTED = { status: 'Active', recent_alerts_count: 0 };
 
 /** A token of the fake cloud: a number in a text of no real format. */
 export const tokenOf = (n) => ['tok', 'test', String(n).padStart(4, '0')].join('-');
