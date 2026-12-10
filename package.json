@@ -1,6 +1,6 @@
 {
   "name": "gladys-tigo-energy",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Solar optimizer monitoring for Gladys Assistant: the systems of a Tigo Energy Intelligence account (EI Premium) through the official REST API v3, read only.",
   "type": "module",

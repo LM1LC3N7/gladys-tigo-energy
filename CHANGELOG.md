@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-10
+
 ### Added
 
 - First version: the solar systems of a Tigo Energy Intelligence account (EI
@@ -18,3 +20,6 @@ the notes of the version's GitHub Release.
   status and recent alerts when the cloud gives them, one device per system
   named "Tigo – <system>"; the interval never under 30 s per system (daily
   budget); the cover shows the logo the Tigo API Terms authorize.
+
+[Unreleased]: https://github.com/LM1LC3N7/gladys-tigo-energy/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/LM1LC3N7/gladys-tigo-energy/releases/tag/v0.1.1
